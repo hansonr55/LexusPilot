@@ -53,7 +53,24 @@ class MainLayout(Widget):
 
   def _render(self, _):
     self._handle_onroad_transition()
+    # Consume an exit tap before any of the Home screen buttons can use it.
+    if getattr(self, '_preview_visible', False):
+      if self._current_mode == MainState.HOME and not ui_state.started and not ui_state.ignition:
+        if any(ev.left_pressed for ev in gui_app.mouse_events):
+          import os
+          from pathlib import Path
+          root = Path('/dev/shm') / ('lexus-parked-' + str(os.getuid()))
+          try:
+            if root.is_dir() and not root.is_symlink() and root.stat().st_uid == os.getuid():
+              (root / 'cancel').touch()
+          except OSError:
+            pass
+          self._preview_visible = False
+          return
+      self._preview_visible = False
     self._render_main_content()
+    if self._current_mode == MainState.HOME and not ui_state.ignition and not ui_state.started:
+      self._preview_visible = _parked_preview(self)
 
   def _setup_callbacks(self):
     self._sidebar.set_callbacks(on_settings=self._on_settings_clicked,
@@ -129,3 +146,65 @@ class MainLayout(Widget):
 
     content_rect = self._content_rect if self._sidebar.is_visible else self._rect
     self._layouts[self._current_mode].render(content_rect)
+
+
+def _parked_preview(layout):
+  """Draw only a fresh private frame while the standard off-road Home screen is awake."""
+  # No filesystem access from the on-road layout.
+  if layout._current_mode != MainState.HOME or ui_state.started or ui_state.ignition:
+    return False
+  import os
+  import time
+  from pathlib import Path
+
+  root = Path('/dev/shm') / ('lexus-parked-' + str(os.getuid()))
+  try:
+    if not root.is_dir() or root.is_symlink() or root.stat().st_uid != os.getuid():
+      return False
+    sm = ui_state.sm
+    if not device.awake or ui_state.is_body:
+      return False
+    if not all(sm.valid[k] and sm.alive[k] for k in ('deviceState', 'pandaStates')):
+      return False
+    if sm['deviceState'].started or not len(sm['pandaStates']):
+      return False
+    if any(str(p.pandaType) == 'unknown' or p.ignitionCan or p.ignitionLine for p in sm['pandaStates']):
+      return False
+    home = layout._home_layout
+    if home.alert_count or home.current_state.name != 'HOME' or (root / 'cancel').exists():
+      return False
+    now = time.monotonic()
+    if now - getattr(layout, '_preview_beat', -1) > 0.2:
+      (root / 'ready').touch()
+      layout._preview_beat = now
+    frame = root / 'frame'
+    if not frame.is_file() or frame.is_symlink():
+      return False
+    stamp = frame.stat().st_mtime_ns
+    if not 0 <= time.time_ns() - stamp < 900000000:
+      return False
+    if any(ev.left_pressed for ev in gui_app.mouse_events):
+      (root / 'cancel').touch()
+      return False
+    if stamp != getattr(layout, '_preview_stamp', None):
+      import numpy as np
+      with frame.open('rb') as f:
+        data = f.read(960 * 480 * 4 + 1)
+      if len(data) != 960 * 480 * 4:
+        return False
+      if not hasattr(layout, '_preview_tex'):
+        image = rl.Image(None, 960, 480, 1, rl.PixelFormat.PIXELFORMAT_UNCOMPRESSED_R8G8B8A8)
+        layout._preview_tex = rl.load_texture_from_image(image)
+        rl.set_texture_filter(layout._preview_tex, rl.TextureFilter.TEXTURE_FILTER_BILINEAR)
+      rl.update_texture(layout._preview_tex, np.frombuffer(data, dtype=np.uint8).reshape(480, 960, 4).copy())
+      layout._preview_stamp = stamp
+    rl.draw_texture_pro(layout._preview_tex, rl.Rectangle(0, 0, 960, 480), layout._rect, rl.Vector2(0, 0), 0, rl.WHITE)
+    if not (root / 'shown').exists():
+      (root / 'shown').touch()
+    return True
+  except Exception as exc:
+    try:
+      (root / 'error').write_text(str(exc)[:200])
+    except OSError:
+      pass
+    return False
