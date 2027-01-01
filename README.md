@@ -1,111 +1,62 @@
-<div align="center" style="text-align: center;">
+# LexusPilot 4.5
 
-<h1>openpilot</h1>
+**Public preview for comma 3X** · Based on openpilot 1.0 · Independent community fork
 
-<p>
-  <b>openpilot is an operating system for robotics.</b>
-  <br>
-  Currently, it upgrades the driver assistance system in 325+ supported cars.
-</p>
+LexusPilot puts current speed and cruise set speed together at the upper left, keeps the road view clear, and adds a short trip summary when you park. The **Ice** layout below uses a blue path and a gold lead-vehicle chevron.
 
-<h3>
-  <a href="https://docs.comma.ai">Docs</a>
-  <span> · </span>
-  <a href="https://docs.comma.ai/contributing/roadmap/">Roadmap</a>
-  <span> · </span>
-  <a href="https://github.com/commaai/openpilot/blob/master/docs/CONTRIBUTING.md">Contribute</a>
-  <span> · </span>
-  <a href="https://discord.comma.ai">Community</a>
-  <span> · </span>
-  <a href="https://comma.ai/shop">Try it on a comma four</a>
-</h3>
+[Install on a 3X](#install-on-a-3x) · [Return to stock](#return-to-stock) · [Changelog](docs/lexuspilot/CHANGELOG.md) · [V4.5 source](https://github.com/hansonr55/openpilot/tree/e467e7762d95b275025623a1485b8756af66f6dd)
 
-Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
+![Engaged Ice layout with speed at upper left, illuminated Lexus wordmark, and a blue path](docs/lexuspilot/engaged.jpg)
 
-[![openpilot tests](https://github.com/commaai/openpilot/actions/workflows/tests.yaml/badge.svg)](https://github.com/commaai/openpilot/actions/workflows/tests.yaml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![X Follow](https://img.shields.io/twitter/follow/comma_ai)](https://x.com/comma_ai)
-[![Discord](https://img.shields.io/discord/469524606043160576)](https://discord.comma.ai)
+*Engaged · V4.5 design mockup. The light strips and underline appear around the wordmark.*
 
-</div>
+## Reading the display
 
-<div align="center">
-  <a href="https://youtu.be/nO-Zst9sWQY" title="Introducing openpilot 1.0"><img src="https://github.com/user-attachments/assets/927ba440-652b-4237-815d-94bccb292748" alt="Introducing openpilot 1.0" width="100%"></a>
-</div>
+**The blue border is visible in both states.** When engaged, the frame thickens from 5 to 7 pixels and the light strips brighten. A silver bar at the top marks override. In the Centered layout, the accents frame the speed units instead of a wordmark.
 
+![Disengaged Ice layout with the thinner blue frame and no illuminated underline](docs/lexuspilot/disengaged.jpg)
 
-## Using openpilot in a car
+*Disengaged · V4.5 design mockup. Compare the top center of the two images. These are illustrations, not recordings of a drive.*
 
-To use openpilot in a car, you need four things:
-1. **Supported Device:** a comma four, available at [comma.ai/shop/comma-four](https://comma.ai/shop/comma-four).
-2. **Software:** The setup procedure for the comma four allows users to enter a URL for custom software. Use the URL `openpilot.comma.ai` to install the release version.
-3. **Supported Car:** Ensure that you have one of [the 325+ supported cars](docs/CARS.md).
-4. **Car Harness:** You will also need a [car harness](https://comma.ai/shop/car-harness) to connect your comma four to your car.
+| While parked | What you can change or review |
+| --- | --- |
+| **Settings → Display** | Choose Ice, Graphite, Champagne, Original, Centered or Stock. |
+| **Automatic brightness** | Set the day ceiling from 70–100% and the night floor from 30–65%. |
+| **Home** | A brief welcome screen can appear on startup. After a trip, review distance, elapsed time, time engaged, average speed, assisted distance and disengagements. Tap to close. |
 
-We have detailed instructions for [how to install the harness and device in a car](https://comma.ai/setup). Note that it's possible to run openpilot on [other hardware](https://blog.comma.ai/self-driving-car-for-free/), although it's not plug-and-play.
+## Before you install
 
+> [!WARNING]
+> This independent preview changes how you see driving information. Stay attentive and ready to take over. If you cannot clearly identify system status, warnings or driver-monitoring prompts, do not use driver assistance. Never rely on the path color or decorative border alone.
 
-### Branches
+- **Hardware** — comma 3X only. This build uses the `release-tizi` base. Do not install it on comma four. Confirm your vehicle and harness are compatible with the underlying [openpilot release](https://docs.comma.ai/cars/).
+- **Scope** — [The V4.5 commit](https://github.com/hansonr55/openpilot/commit/e467e7762d95b275025623a1485b8756af66f6dd) changes ten UI files. It adds no vehicle support and makes no changes to steering, braking or acceleration control code.
+- **Testing** — One 3X booted after an SSH migration. Its UI process, ten UI files, updater target and Wi-Fi profiles were verified after reboot. A fresh installation through the URL below and full on-road alert behavior remain unverified.
+- **Updates** — The `lexus` branch follows this fork. New comma releases and safety fixes require the maintainer to integrate them. Choose official openpilot if you need direct upstream updates.
 
-Running `master` and other branches directly is supported, but it's recommended to run one of the following prebuilt branches:
+## Install on a 3X
 
-| comma four branch      | comma 3X branch        | URL                                    | description                                                                         |
-|------------------------|------------------------|----------------------------------------|-------------------------------------------------------------------------------------|
-| `release-mici`         | `release-tizi`         | openpilot.comma.ai                     | This is openpilot's release branch.                                                 |
-| `release-mici-staging` | `release-tizi-staging` | openpilot-test.comma.ai                | This is the staging branch for releases. Use it to get new releases slightly early. |
-| `nightly`              | `nightly`              | openpilot-nightly.comma.ai             | This is the bleeding edge development branch. Do not expect this to be stable.      |
-| `nightly-dev`          | `nightly-dev`          | installer.comma.ai/commaai/nightly-dev | Same as nightly, but includes experimental development features for some cars.      |
+This installs a complete openpilot fork. Back up any unsynced footage you want to keep. Settings, pairing and calibration may need to be restored. Keep the car parked with the ignition off, reliable power and Wi-Fi throughout setup.
 
-For [chestnut](https://comma.ai/shop/chestnut), use the following installer URLs:
+1. Save the recovery address `openpilot.comma.ai` before removing your current software.
+2. If openpilot is installed, open **Settings → Software → Uninstall openpilot** and follow the restart prompts. If already at setup, skip this step.
+3. Choose **Custom Software** on the device. Enter this address exactly.
 
-| branch                       | URL                                                        | description                                                                         |
-|------------------------------|------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| `nightly-chestnut`           | installer.comma.ai/commaai/nightly-chestnut                | This is the bleeding edge development branch. Do not expect this to be stable.      |
-| `nightly-chestnut-dev`       | installer.comma.ai/commaai/nightly-chestnut-dev            | Same as nightly, but includes experimental development features for some cars.      |
+   ```text
+   installer.comma.ai/hansonr55/lexus
+   ```
 
-## To start developing openpilot
+4. Let setup finish. While parked, open **Settings → Display** and confirm the LexusPilot styles appear. Check the software branch is `lexus` and review any device alerts. Follow calibration instructions before using assistance.
+5. If installation fails, the UI is missing, or you see unexpected warnings, stay parked and use the recovery steps below.
 
-openpilot is developed by [comma](https://comma.ai/) and by users like you. We welcome both pull requests and issues on [GitHub](https://github.com/commaai/openpilot).
+The [comma installation guide](https://docs.comma.ai/how-to/turn-the-speed-blue/#6-run-your-fork-on-your-comma-device) describes installing a fork. No personal SSH keys or maintainer scripts are needed for this setup path.
 
-* Join the [community Discord](https://discord.comma.ai)
-* Check out [the contributing docs](docs/CONTRIBUTING.md)
-* Check out the [openpilot tools](tools/)
-* Code documentation lives at [docs.comma.ai](https://docs.comma.ai)
-* Information about running openpilot lives on the [community wiki](https://github.com/commaai/openpilot/wiki)
+## Return to stock
 
-Want to get paid to work on openpilot? [comma is hiring](https://comma.ai/jobs#open-positions) and offers lots of [bounties](https://comma.ai/bounties) for external contributors.
+**For the original appearance**, choose **Settings → Display → Stock** with the ignition off. This keeps the fork and its update source installed.
 
-## Safety and Testing
+**For official software and updates**, uninstall the fork through **Settings → Software** while parked. At setup, select the official release or enter `openpilot.comma.ai`. Complete setup and check the installed software and calibration status. If the device cannot reach setup, consult [comma support](https://comma.ai/support) before attempting a reset.
 
-* openpilot observes [ISO26262](https://en.wikipedia.org/wiki/ISO_26262) guidelines, see [SAFETY.md](docs/SAFETY.md) for more details.
-* openpilot has software-in-the-loop [tests](.github/workflows/tests.yaml) that run on every commit.
-* The code enforcing the safety model is written in C, see [opendbc](https://github.com/commaai/opendbc#code-rigor) and [panda](https://github.com/commaai/panda#code-rigor) code rigor for more details.
-* opendbc has software-in-the-loop [safety tests](https://github.com/commaai/opendbc/tree/master/opendbc/safety/tests) for every supported car.
-* Internally, we have a hardware-in-the-loop [test suite](alfred.toml) that builds and tests openpilot on device.
-* panda has additional hardware-in-the-loop [tests](https://github.com/commaai/panda/tree/master/tests/hitl).
-* We run the latest openpilot in a testing closet containing 10 comma devices continuously replaying routes.
+---
 
-<details>
-<summary>MIT Licensed</summary>
-
-openpilot is released under the MIT license. Some parts of the software are released under other licenses as specified.
-
-Any user of this software shall indemnify and hold harmless Comma.ai, Inc. and its directors, officers, employees, agents, stockholders, affiliates, subcontractors and customers from and against all allegations, claims, actions, suits, demands, damages, liabilities, obligations, losses, settlements, judgments, costs and expenses (including without limitation attorneys’ fees and costs) which arise out of, relate to or result from any use of this software by user.
-
-**THIS IS ALPHA QUALITY SOFTWARE FOR RESEARCH PURPOSES ONLY. THIS IS NOT A PRODUCT.
-YOU ARE RESPONSIBLE FOR COMPLYING WITH LOCAL LAWS AND REGULATIONS.
-NO WARRANTY EXPRESSED OR IMPLIED.**
-</details>
-
-<details>
-<summary>User Data and comma Account</summary>
-
-By default, openpilot uploads driving data to our servers. You can also access your data through [comma connect](https://connect.comma.ai/). We use your data to train better models and improve openpilot for everyone.
-
-openpilot is open source software, and users can disable data collection if they wish.
-
-openpilot logs the road-facing cameras, CAN, GPS, IMU, magnetometer, thermal sensors, crashes, and operating system logs.
-The driver-facing camera and microphone are only logged if you explicitly opt-in in settings.
-
-By using openpilot, you agree to [our Privacy Policy](https://comma.ai/privacy). You understand that use of this software or its related services will generate certain types of user data, which may be logged and stored at the sole discretion of comma. By accepting this agreement, you grant an irrevocable, perpetual, worldwide right to comma for the use of this data.
-</details>
+LexusPilot is independent of Lexus, Toyota and comma.ai. Names and marks belong to their respective owners. See the [license](LICENSE), [original openpilot README and data disclosures](README-openpilot.md) and [upstream project](https://github.com/commaai/openpilot).
