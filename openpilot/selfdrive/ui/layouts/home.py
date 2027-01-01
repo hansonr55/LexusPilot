@@ -1,3 +1,5 @@
+from openpilot.selfdrive.ui.lexus_display import display
+from openpilot.selfdrive.ui.layouts.settings.lexus import home_page
 import time
 import raylib_nb as rl
 from enum import IntEnum
@@ -63,6 +65,10 @@ class HomeLayout(Widget):
     self.last_refresh = time.monotonic()
     self._refresh()
 
+  def hide_event(self):
+    display.welcome.finish('left Home')
+    super().hide_event()
+
   def _setup_callbacks(self):
     self.update_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
     self.offroad_alert.set_dismiss_callback(lambda: self._set_state(HomeLayoutState.HOME))
@@ -79,10 +85,15 @@ class HomeLayout(Widget):
 
   def _render(self, rect: rl.Rectangle):
     current_time = time.monotonic()
-    if current_time - self.last_refresh >= REFRESH_INTERVAL:
+    # Check the normal stock alert/update sources before routing the Home frame.
+    # Limit the extra checks to this short welcome sequence.
+    if display.welcome.armed or current_time - self.last_refresh >= REFRESH_INTERVAL:
       self._refresh()
       self.last_refresh = current_time
 
+    if display.welcome.armed and (self.current_state != HomeLayoutState.HOME or self.alert_count
+                                  or self.update_available or self._notification_image is not None):
+      display.welcome.finish('alert, update or notification')
     self._render_header()
 
     # Render content based on current state
@@ -121,6 +132,12 @@ class HomeLayout(Widget):
     self.alert_notif_rect.y = self.header_rect.y + (self.header_rect.height - 60) // 2
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
+    if (self.current_state == HomeLayoutState.HOME and getattr(self, '_lexus_page', False) and
+        rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self.content_rect)):
+      display.welcome.finish('dismissed by touch')
+      display.recap_until = 0.0
+      self._lexus_page = False
+      return
     super()._handle_mouse_release(mouse_pos)
 
     if self.update_available and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self.update_notif_rect):
@@ -170,6 +187,13 @@ class HomeLayout(Widget):
     gui_label(version_rect, self._version_text, 48, rl.WHITE, alignment=TextAlignment.RIGHT)
 
   def _render_home_content(self):
+    self._lexus_page = False
+    try:
+      if home_page(self):
+        self._lexus_page = True
+        return
+    except Exception as error:
+      display.fault(error)
     self._render_left_column()
     self._render_right_column()
 

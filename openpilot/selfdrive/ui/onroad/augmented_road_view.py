@@ -1,3 +1,4 @@
+from openpilot.selfdrive.ui.lexus_display import display
 import numpy as np
 import raylib_nb as rl
 from openpilot.cereal import log
@@ -58,12 +59,10 @@ class AugmentedRoadView(CameraView):
     # Update calibration before rendering
     self._update_calibration()
 
-    # Create inner content area with border padding
+    # One viewport for the camera and its overlays. Stock keeps its inset.
+    pad = 0 if display.enabled else UI_BORDER_SIZE
     self._content_rect = rl.Rectangle(
-      rect.x + UI_BORDER_SIZE,
-      rect.y + UI_BORDER_SIZE,
-      rect.width - 2 * UI_BORDER_SIZE,
-      rect.height - 2 * UI_BORDER_SIZE,
+      rect.x + pad, rect.y + pad, rect.width - 2 * pad, rect.height - 2 * pad
     )
 
     # Enable scissor mode to clip all rendering within content rectangle boundaries
@@ -80,7 +79,20 @@ class AugmentedRoadView(CameraView):
 
     # Draw all UI overlays
     self.model_renderer.render(self._content_rect)
+    status = UIStatus.DISENGAGED
+    if display.enabled:
+      try:
+        status = self._lexus_status()
+      except Exception as error:
+        display.fault(error)
+    self._hud_renderer.lexus_active = (status == UIStatus.ENGAGED)
     self._hud_renderer.render(self._content_rect)
+    # Keep alerts and driver monitoring above the decorative layer.
+    if display.enabled:
+      try:
+        self._draw_lexus_border(rect, status)
+      except Exception as error:
+        display.fault(error)
     self.alert_renderer.render(self._content_rect)
     self.driver_state_renderer.render(self._content_rect)
 
@@ -90,8 +102,8 @@ class AugmentedRoadView(CameraView):
     # End clipping region
     rl.end_scissor_mode()
 
-    # Draw colored border based on driving state
-    self._draw_border(rect)
+    if not display.enabled:
+      self._draw_border(rect)
 
   def _handle_mouse_press(self, _):
     if self._click_callback is not None:
@@ -100,6 +112,35 @@ class AugmentedRoadView(CameraView):
   def _handle_mouse_release(self, _):
     # We only call click callback on press
     pass
+
+  @staticmethod
+  def _lexus_status():
+    # Only assert engagement on a current valid state for this drive.
+    sm = ui_state.sm
+    if (ui_state.received_since_started("selfdriveState") and
+        sm.alive["selfdriveState"] and sm.valid["selfdriveState"]):
+      if ui_state.status == UIStatus.OVERRIDE:
+        return UIStatus.OVERRIDE
+      if ui_state.status == UIStatus.ENGAGED and ui_state.engaged:
+        return UIStatus.ENGAGED
+    return UIStatus.DISENGAGED
+
+  def _draw_lexus_border(self, rect: rl.Rectangle, status):
+    # Overlay the rim without changing the camera or its projection.
+    width = 7. if status == UIStatus.ENGAGED else 5.
+    if min(rect.width, rect.height) <= 2. * width:
+      return
+    shade = 1. - .28 * display.mix
+    edge = rl.Rectangle(rect.x + width, rect.y + width,
+                        rect.width - 2. * width, rect.height - 2. * width)
+    ice = rl.Color(*(round(v * shade) for v in (74, 200, 251)), 255)
+    rl.draw_rectangle_rounded_lines_ex(edge, .10, 12, width, ice)
+    if status == UIStatus.OVERRIDE:
+      # Preserve the separate V4.4 override / pre-enabled indication.
+      w = min(240., rect.width * .16)
+      mark = rl.Rectangle(rect.x + (rect.width - w) / 2., rect.y + 16., w, 9.)
+      silver = rl.Color(*(round(v * shade) for v in (218, 221, 227)), 255)
+      rl.draw_rectangle_rounded(mark, 1., 12, silver)
 
   def _draw_border(self, rect: rl.Rectangle):
     rl.draw_rectangle_lines_ex(rect, UI_BORDER_SIZE, rl.BLACK)

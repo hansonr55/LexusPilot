@@ -1,3 +1,5 @@
+from openpilot.selfdrive.ui.lexus_display import display
+from openpilot.selfdrive.ui.layouts.settings.lexus import DisplayLayout, draw_signature
 import raylib_nb as rl
 from dataclasses import dataclass, field
 from enum import IntEnum
@@ -18,7 +20,7 @@ from openpilot.system.ui.widgets.network import NetworkUI
 SIDEBAR_WIDTH = 500
 CLOSE_BTN_SIZE = 200
 CLOSE_ICON_SIZE = 70
-NAV_BTN_HEIGHT = 110
+NAV_BTN_HEIGHT = 94
 PANEL_MARGIN = 50
 
 # Colors
@@ -37,6 +39,7 @@ class PanelType(IntEnum):
   SOFTWARE = 3
   FIREHOSE = 4
   DEVELOPER = 5
+  DISPLAY = 6
 
 
 @dataclass
@@ -62,6 +65,7 @@ class SettingsLayout(Widget):
       PanelType.SOFTWARE: PanelInfo(tr_noop("Software"), SoftwareLayout()),
       PanelType.FIREHOSE: PanelInfo(tr_noop("Firehose"), FirehoseLayout()),
       PanelType.DEVELOPER: PanelInfo(tr_noop("Developer"), DeveloperLayout()),
+      PanelType.DISPLAY: PanelInfo(tr_noop("Display"), DisplayLayout()),
     }
 
     self._font_medium = gui_app.font(FontWeight.MEDIUM)
@@ -83,7 +87,7 @@ class SettingsLayout(Widget):
     self._draw_current_panel(panel_rect)
 
   def _draw_sidebar(self, rect: rl.Rectangle):
-    rl.draw_rectangle_rec(rect, SIDEBAR_COLOR)
+    rl.draw_rectangle_rec(rect, rl.Color(5, 13, 24, 255) if display.enabled else SIDEBAR_COLOR)
 
     # Close button
     close_btn_rect = rl.Rectangle(
@@ -93,6 +97,8 @@ class SettingsLayout(Widget):
     pressed = (rl.is_mouse_button_down(rl.MouseButton.MOUSE_BUTTON_LEFT) and
                rl.check_collision_point_rec(rl.get_mouse_position(), close_btn_rect))
     close_color = CLOSE_BTN_PRESSED if pressed else CLOSE_BTN_COLOR
+    if display.enabled:
+      close_color = rl.Color(43, 85, 116, 255) if pressed else rl.Color(25, 48, 69, 255)
     rl.draw_rectangle_rounded(close_btn_rect, 1.0, 20, close_color)
 
     icon_color = rl.Color(255, 255, 255, 255) if not pressed else rl.Color(220, 220, 220, 255)
@@ -122,6 +128,12 @@ class SettingsLayout(Widget):
       # Button styling
       is_selected = panel_type == self._current_panel
       text_color = TEXT_SELECTED if is_selected else TEXT_NORMAL
+      if display.enabled:
+        text_color = rl.Color(166, 187, 204, 255)
+      if display.enabled and is_selected:
+        text_color = rl.Color(148, 226, 255, 255)
+        rl.draw_rectangle_rounded(rl.Rectangle(button_rect.x - 12, y + 19, 6, NAV_BTN_HEIGHT - 38),
+                                  1., 8, rl.Color(249, 224, 186, 255))
       # Draw button text (right-aligned)
       panel_name = tr(panel_info.name)
       text_size = measure_text_cached(self._font_medium, panel_name, 65)
@@ -135,9 +147,12 @@ class SettingsLayout(Widget):
 
       y += NAV_BTN_HEIGHT
 
+    if display.enabled:
+      draw_signature(lambda x, y: rl.Vector2(rect.x + x, rect.y + y), 250, 1010, 205, 1., rl.Color(249, 224, 186, 255))
+
   def _draw_current_panel(self, rect: rl.Rectangle):
     rl.draw_rectangle_rounded(
-      rl.Rectangle(rect.x + 10, rect.y + 10, rect.width - 20, rect.height - 20), 0.04, 30, PANEL_COLOR
+      rl.Rectangle(rect.x + 10, rect.y + 10, rect.width - 20, rect.height - 20), 0.04, 30, rl.Color(14, 29, 44, 255) if display.enabled else PANEL_COLOR
     )
     content_rect = rl.Rectangle(rect.x + PANEL_MARGIN, rect.y + 25, rect.width - (PANEL_MARGIN * 2), rect.height - 50)
     # rl.draw_rectangle_rounded(content_rect, 0.03, 30, PANEL_COLOR)

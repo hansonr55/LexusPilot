@@ -1,3 +1,4 @@
+from openpilot.selfdrive.ui.lexus_display import display
 import colorsys
 import numpy as np
 import raylib_nb as rl
@@ -244,6 +245,17 @@ class ModelRenderer(Widget):
         continue
 
       alpha = np.clip(self._lane_line_probs[i], 0.0, 0.7)
+      if display.enabled:
+        try:
+          pts = lane_line.projected_points
+          # Left and right sides are stored in opposite order. Change the stroke around their center.
+          mid = (pts + pts[::-1]) * .5
+          opacity = float(alpha) * (1 - .32 * display.mix)
+          draw_polygon(self._rect, mid + (pts - mid) * 1.25, rl.Color(150, 218, 255, int(58 * opacity)))
+          draw_polygon(self._rect, mid + (pts - mid) * .6, rl.Color(244, 252, 255, int(245 * opacity)))
+          continue
+        except Exception as error:
+          display.fault(error)
       color = rl.Color(255, 255, 255, int(alpha * 255))
       draw_polygon(self._rect, lane_line.projected_points, color)
 
@@ -259,6 +271,20 @@ class ModelRenderer(Widget):
     if not self._path.projected_points.size:
       return
 
+    if display.enabled:
+      try:
+        # Same ice blue as V4.2 at neutral acceleration. Only opacity varies.
+        # Use fixed screen-space fade stops so the model cannot shift the tint or fade.
+        opacity = round(102 * .91 * (1. - .48 * display.mix))
+        ice = Gradient((0., 1.), (0., 0.), [
+          rl.Color(74, 200, 251, opacity),
+          rl.Color(74, 200, 251, opacity),
+          rl.Color(74, 200, 251, 0),
+        ], [0., .375, .75])
+        draw_polygon(self._rect, self._path.projected_points, gradient=ice)
+        return
+      except Exception as error:
+        display.fault(error)
     if not ui_state.has_longitudinal_control:
       draw_polygon(self._rect, self._path.projected_points, gradient=STOCK_PATH_GRADIENT)
     elif len(self._path_gradient.colors) > 1:
@@ -267,6 +293,27 @@ class ModelRenderer(Widget):
       draw_polygon(self._rect, self._path.projected_points, rl.Color(255, 255, 255, 30))
 
   def _draw_lead_indicator(self):
+    if display.enabled:
+      try:
+        # Keep both lead markers open. Paint the most urgent one last if they overlap.
+        leads = [lead for lead in self._lead_vehicles if lead.glow and lead.chevron]
+        for lead in sorted(leads, key=lambda item: item.fill_alpha):
+          x, y = lead.chevron[1]
+          # 0.60 of the original projected span, down from 0.80 in V4.1.
+          # Leave room for the round caps at the bottom of the screen.
+          points = [rl.Vector2(float(x + .60 * (px - x)), float(y + .60 * (py - y) - 10.))
+                    for px, py in reversed(lead.chevron)]
+          # The original proximity and closing-speed value now controls line weight.
+          stroke = 7.5 + 5. * (lead.fill_alpha / 255.)
+          for width, color in ((stroke + 6., rl.Color(3, 13, 21, 215)),
+                               (stroke, rl.Color(249, 224, 186, 255))):
+            rl.draw_spline_linear(points, 3, width, color)
+            for p in points:
+              rl.draw_circle_v(p, width * .5, color)
+        return
+      except Exception as error:
+        display.fault(error)
+
     # Draw lead vehicles if available
     for lead in self._lead_vehicles:
       if not lead.glow or not lead.chevron:

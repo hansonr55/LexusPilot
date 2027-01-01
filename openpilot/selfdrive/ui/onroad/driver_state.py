@@ -1,3 +1,4 @@
+from openpilot.selfdrive.ui.lexus_display import display
 import numpy as np
 import raylib_nb as rl
 from openpilot.cereal import log
@@ -82,6 +83,21 @@ class DriverStateRenderer(Widget):
                               ui_state.received_since_started("driverStateV2")))
 
   def _render(self, rect):
+    if display.enabled:
+      try:
+        # V10 face outline. All pose, visibility, active-state and side inputs stay original.
+        x, y = self.position_x, self.position_y
+        face = [rl.Vector2(x + .78 * (v.x - x), y - 10 + .78 * (v.y - y)) for v in self.face_lines]
+        shoulders = [rl.Vector2(x + dx, y + dy) for dx, dy in
+                     ((-49, 51), (-45, 44), (-39, 40), (-29, 37), (-20, 34))]
+        other = [rl.Vector2(2 * x - v.x, v.y) for v in shoulders]
+        opacity = round((235 if self.is_active else 122) * (1 - .3 * float(self.dm_fade_state)))
+        for width, color in ((8., rl.Color(3, 12, 21, round(opacity * .55))), (4., rl.Color(234, 246, 255, opacity))):
+          for points in (face, shoulders, other):
+            rl.draw_spline_linear(points, len(points), width, color)
+        return
+      except Exception as error:
+        display.fault(error)
     # Set opacity based on active state
     opacity = 0.65 if self.is_active else 0.2
 

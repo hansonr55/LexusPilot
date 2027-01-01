@@ -1,3 +1,4 @@
+from openpilot.selfdrive.ui.lexus_display import display
 import numpy as np
 import time
 import threading
@@ -366,6 +367,12 @@ class Device:
         clipped_brightness = ((clipped_brightness + 16.0) / 116.0) ** 3.0
 
       clipped_brightness = float(np.interp(clipped_brightness, [0, 1], [BRIGHTNESS_MIN, 100]))
+
+      if gui_app.big_ui() and display.enabled:
+        try:
+          clipped_brightness = display.limit(ui_state, clipped_brightness)
+        except Exception as error:
+          display.fault(error)
 
     brightness = self._brightness_filter.update(clipped_brightness)
     gui_app.set_dim(1 - brightness / BACKLIGHT_MIN)

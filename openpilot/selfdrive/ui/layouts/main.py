@@ -1,3 +1,4 @@
+from openpilot.selfdrive.ui.lexus_display import display
 import raylib_nb as rl
 from enum import IntEnum
 import openpilot.cereal.messaging as messaging
@@ -24,6 +25,7 @@ class MainLayout(Widget):
 
     self._pm = messaging.PubMaster(['bookmarkButton', 'userBookmark'])
 
+    display.load()
     self._sidebar = Sidebar()
     self._current_mode = MainState.HOME
     self._prev_onroad = False
@@ -53,6 +55,10 @@ class MainLayout(Widget):
 
   def _render(self, _):
     self._handle_onroad_transition()
+    try:
+      display.observe(ui_state)
+    except Exception as error:
+      display.fault(error)
     self._render_main_content()
 
   def _setup_callbacks(self):
